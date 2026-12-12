@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLE-ParetoGuard — Agent Harness Pareto Frontier Telemetry Explorer</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --bg-grid: rgba(56, 189, 248, 0.04);
+      --panel: #0d1422;
+      --panel-alt: #10192b;
+      --border: #1d2c46;
+      --border-hi: #2b4269;
+      --text: #eef4ff;
+      --muted: #8ea3c4;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+      background-size: 32px 32px;
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 20px 44px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 15px;
+      color: #04101c;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--muted);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .badge.cyan { color: var(--cyan); border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.08); }
+    .badge.emerald { color: var(--emerald); border-color: rgba(16, 185, 129, 0.4); background: rgba(16, 185, 129, 0.08); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(16, 25, 43, 0.95), rgba(11, 18, 31, 0.95));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--accent, var(--cyan));
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 24px;
+      font-weight: 700;
+      margin: 4px 0 2px;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* Main Split Above the Fold */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-meta {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Pareto Chart Container */
+    .chart-wrap {
+      width: 100%;
+      background: #080d17;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px;
+    }
+
+    #pareto-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Sliders + Policy Table */
+    .sim-box {
+      background: #0a101d;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .slider-row {
+      margin-bottom: 8px;
+    }
+
+    .slider-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .slider-val {
+      font-family: var(--mono);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .sim-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sim-metric {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .sim-metric .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .sim-metric .val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    /* Compact Table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 6px 6px;
+      border-bottom: 1px solid var(--border);
+      text-transform: uppercase;
+    }
+
+    td {
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(29, 44, 70, 0.55);
+      font-family: var(--mono);
+    }
+
+    td.name-col {
+      font-family: var(--sans);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    tr.selected-row {
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    tr:hover {
+      background: rgba(56, 189, 248, 0.05);
+      cursor: pointer;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+
+    .pill-front { background: rgba(16, 185, 129, 0.16); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.45); }
+    .pill-dom { background: rgba(244, 63, 94, 0.14); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.4); }
+    .pill-esc { background: rgba(245, 158, 11, 0.16); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.45); }
+    .pill-flash { background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.4); }
+
+    /* Section 2: Trace Inspector */
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 22px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .trace-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 14px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .task-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .task-item:hover, .task-item.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.06);
+    }
+
+    .task-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 3px;
+    }
+
+    .task-id {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    .task-title {
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .task-foot {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Complexity Signal Bars */
+    .sig-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+
+    .sig-box {
+      background: #0a101d;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .sig-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .bar-track {
+      height: 5px;
+      background: #162238;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      border-radius: 4px;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .step-card {
+      background: #090f1b;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+
+    .step-card.fail { border-left-color: var(--rose); }
+    .step-card.esc { border-left-color: var(--amber); }
+    .step-card.pass { border-left-color: var(--emerald); }
+
+    .step-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .diag-box {
+      margin-top: 6px;
+      background: rgba(244, 63, 94, 0.08);
+      border: 1px solid rgba(244, 63, 94, 0.3);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #fecdd3;
+    }
+
+    /* Section 3: Live Dimensional Sandbox */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 14px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    label.field-lbl {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-bottom: 4px;
+    }
+
+    input.inp, select.inp {
+      width: 100%;
+      background: #080d17;
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    .verify-out {
+      background: #080d17;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .verdict-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .verdict-pass {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: var(--emerald);
+    }
+
+    .verdict-fail {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: var(--rose);
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(29, 44, 70, 0.5);
+    }
+
+    .kv-row:last-child { border-bottom: none; }
+    .kv-k { color: var(--muted); }
+    .kv-v { color: var(--text); text-align: right; }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    footer a { color: var(--cyan); text-decoration: none; }
+
+    @media (max-width: 980px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .hero-grid, .trace-grid, .sandbox-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo-mark">PG</div>
+        <div>
+          <h1>PLE-ParetoGuard <span class="badge cyan">v1.0.0</span></h1>
+          <div class="sub">Cost-Aware Autonomous Engineering Verification Harness • Google Physical-Engineering's Last Exam (PLE)</div>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge emerald">PLE Score: s = 0.4p + 0.6·G·O'</span>
+        <span class="badge">Apache-2.0</span>
+        <a class="badge cyan" href="https://github.com/muziyongshixin/ple-pareto-agent-harness" target="_blank" rel="noopener">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <!-- 4 KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card" style="--accent: var(--emerald);">
+        <div class="kpi-label">PLE-ParetoGuard Mean Score</div>
+        <div class="kpi-value" id="kpi-score">1.0000</div>
+        <div class="kpi-sub" id="kpi-score-sub">+0.1159 vs Naive Pro • 12/12 Gate G=1</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--cyan);">
+        <div class="kpi-label">Cost Savings vs Naive Frontier</div>
+        <div class="kpi-value" id="kpi-savings">-41.34%</div>
+        <div class="kpi-sub" id="kpi-cost-sub">$0.0488/task vs $0.0832/task Pro</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--violet);">
+        <div class="kpi-label">Pareto Frontier Dominance</div>
+        <div class="kpi-value" id="kpi-hv">HV 0.1277</div>
+        <div class="kpi-sub">Strictly dominates Naive Pro &amp; Effort</div>
+      </div>
+      <div class="kpi-card" style="--accent: var(--amber);">
+        <div class="kpi-label">Deterministic Verifier Catches</div>
+        <div class="kpi-value" id="kpi-catches">7 / 12</div>
+        <div class="kpi-sub">Zero-cost SI unit + physics law audit</div>
+      </div>
+    </section>
+
+    <!-- Hero Split: Pareto Frontier Chart + Simulator & Policy Table -->
+    <section class="hero-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Accuracy-vs-Cost Pareto Frontier (12 Engineering Tasks)</div>
+          <div class="panel-meta">Higher Score ↑ • Lower Cost ←</div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="pareto-svg" viewBox="0 0 660 326" role="img" aria-label="PLE Accuracy versus Cost Pareto Frontier"></svg>
+        </div>
+        <div class="chart-legend">
+          <span class="legend-item"><span class="dot" style="background: var(--cyan);"></span>PLE-ParetoGuard Multi-Tier (FRONT)</span>
+          <span class="legend-item"><span class="dot" style="background: var(--emerald);"></span>Naive Flash (FRONT Anchor)</span>
+          <span class="legend-item"><span class="dot" style="background: var(--amber);"></span>Effort-Tier Single-Model</span>
+          <span class="legend-item"><span class="dot" style="background: var(--rose);"></span>Naive Frontier Pro (Dominated)</span>
+          <span class="legend-item"><span class="dot" style="background: var(--violet);"></span>Live τ/Budget Sim</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Router &amp; Budget Governor Simulator</div>
+          <div class="panel-meta">Flash-Probe Mode</div>
+        </div>
+
+        <div class="sim-box">
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Escalation Threshold (τ)</span>
+              <span class="slider-val" id="tau-readout">τ = 0.58</span>
+            </div>
+            <input id="tau-slider" type="range" min="0" max="5" step="1" value="4" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Per-Task Hard Cost Ceiling</span>
+              <span class="slider-val" id="budget-readout">$0.250 / task</span>
+            </div>
+            <input id="budget-slider" type="range" min="0.01" max="0.25" step="0.01" value="0.25" />
+          </div>
+          <div class="sim-metrics">
+            <div class="sim-metric">
+              <div class="lbl">Sim Score</div>
+              <div class="val" id="sim-score" style="color: var(--emerald);">1.0000</div>
+            </div>
+            <div class="sim-metric">
+              <div class="lbl">Mean $/Task</div>
+              <div class="val" id="sim-cost" style="color: var(--cyan);">$0.0488</div>
+            </div>
+            <div class="sim-metric">
+              <div class="lbl">vs Naive Pro</div>
+              <div class="val" id="sim-save" style="color: var(--emerald);">-41.3%</div>
+            </div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Harness Policy</th>
+              <th>Score</th>
+              <th>Pass</th>
+              <th>$/Task</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="policy-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: Interactive 12-Task Engineering Trace Inspector -->
+    <div class="section-title">
+      <span>Multi-Discipline Execution Trace Inspector (4 PLE Disciplines)</span>
+      <div class="filter-pills" id="disc-filters">
+        <button class="filter-btn active" data-disc="all">All (12)</button>
+        <button class="filter-btn" data-disc="structural">Structural (3)</button>
+        <button class="filter-btn" data-disc="civil">Civil / Fluids (3)</button>
+        <button class="filter-btn" data-disc="electrical">Electrical (3)</button>
+        <button class="filter-btn" data-disc="mechanical">Mechanical / Thermal (3)</button>
+      </div>
+    </div>
+
+    <section class="trace-grid">
+      <div class="task-list" id="task-list"></div>
+      <div class="panel" id="trace-detail"></div>
+    </section>
+
+    <!-- Section 3: Live Deterministic Dimensional & Unit Verifier Sandbox -->
+    <div class="section-title">
+      <span>Live Deterministic Dimensional &amp; Physics Unit Verifier Sandbox</span>
+      <span class="panel-meta">Pure SI Base Exponents [M·L·T·I·Θ] • Zero API Calls</span>
+    </div>
+
+    <section class="panel">
+      <div class="preset-row" id="sandbox-presets"></div>
+      <div class="sandbox-grid">
+        <div>
+          <div class="form-grid">
+            <div>
+              <label class="field-lbl" for="sb-sub-val">Submitted Value</label>
+              <input class="inp" id="sb-sub-val" type="number" step="any" value="13070" />
+            </div>
+            <div>
+              <label class="field-lbl" for="sb-sub-unit">Submitted Unit</label>
+              <select class="inp" id="sb-sub-unit"></select>
+            </div>
+            <div>
+              <label class="field-lbl" for="sb-exp-val">Physics Reference Value</label>
+              <input class="inp" id="sb-exp-val" type="number" step="any" value="13.07" />
+            </div>
+            <div>
+              <label class="field-lbl" for="sb-exp-unit">Target Expected Unit</label>
+              <select class="inp" id="sb-exp-unit"></select>
+            </div>
+          </div>
+          <div style="font-size: 11.5px; color: var(--muted); font-family: var(--mono);">
+            Mirrors <code>ple_paretoguard.units</code> &amp; <code>verifier.py</code>: audits SI dimension vector compatibility, prefix-slip ratios (10³, 10⁶, √3, rad/deg, °C/K), and PLE hard-gate status G ∈ {0, 1}.
+          </div>
+        </div>
+        <div class="verify-out" id="sandbox-output"></div>
+      </div>
+    </section>
+
+    <footer>
+      <div>PLE-ParetoGuard • Apache-2.0 License • Compatible with <code>google-research/ple</code> Serve Protocol v1</div>
+      <div><a href="https://github.com/muziyongshixin/ple-pareto-agent-harness">muziyongshixin/ple-pareto-agent-harness</a> • Offline Deterministic Telemetry</div>
+    </footer>
+  </div>
+
+  <script src="./data.js"></script>
+  <script>
+    (function () {
+      const DATA = window.PLE_BENCHMARK_DATA;
+      if (!DATA) return;
+
+      // Populate Top KPIs dynamically from benchmark_report.json
+      const byPolicy = {};
+      DATA.policies.forEach((p) => { byPolicy[p.policy_id] = p; });
+      const pg = byPolicy["paretoguard_verified"];
+      const pro = byPolicy["naive_pro_only"];
+      const hc = DATA.headline_comparisons;
+
+      document.getElementById("kpi-score").textContent = pg.mean_ple_score.toFixed(4);
+      document.getElementById("kpi-score-sub").textContent =
+        `+${hc.paretoguard_verified_score_gain_vs_naive_pro.toFixed(4)} vs Naive Pro • ${pg.pass_count}/${pg.tasks_evaluated} Gate G=1`;
+      document.getElementById("kpi-savings").textContent =
+        `-${hc.paretoguard_verified_cost_savings_vs_naive_pro_pct.toFixed(2)}%`;
+      document.getElementById("kpi-cost-sub").textContent =
+        `$${pg.mean_cost_usd.toFixed(4)}/task vs $${pro.mean_cost_usd.toFixed(4)}/task Pro`;
+      document.getElementById("kpi-hv").textContent = `HV ${DATA.pareto_hypervolume_2d.toFixed(4)}`;
+      document.getElementById("kpi-catches").textContent = `${pg.verifier_catches} / ${pg.tasks_evaluated}`;
+
+      // Simulator state
+      let activeTauIdx = 4; // tau=0.58
+      let activeBudget = 0.25;
+      let selectedPolicyId = "paretoguard_verified";
+
+      function computeSimPoint() {
+        const sweep = DATA.threshold_sweep[activeTauIdx];
+        const runs = DATA.task_runs["paretoguard_verified"];
+        // Adjust if user tightens hard budget below task costs
+        let scoreSum = 0;
+        let costSum = 0;
+        const scale = sweep.mean_cost_usd / Math.max(pg.mean_cost_usd, 1e-9);
+        runs.forEach((r) => {
+          const estCost = r.total_cost_usd * scale;
+          if (estCost <= activeBudget) {
+            scoreSum += r.ple_score;
+            costSum += estCost;
+          } else {
+            // Budget circuit breaker holds at flash round 1
+            const flashRun = DATA.task_runs["naive_flash_only"].find((x) => x.task_id === r.task_id);
+            scoreSum += flashRun ? flashRun.ple_score : 0.35;
+            costSum += Math.min(activeBudget, flashRun ? flashRun.total_cost_usd : 0.0025);
+          }
+        });
+        const simScore = scoreSum / runs.length;
+        const simCost = costSum / runs.length;
+        const savePct = (1 - simCost / Math.max(pro.mean_cost_usd, 1e-9)) * 100;
+        return {
+          tau: sweep.tau,
+          mean_ple_score: simScore,
+          mean_cost_usd: simCost,
+          save_pct: savePct,
+          proactive: sweep.proactive_pro_tasks,
+          reactive: sweep.reactive_escalated_tasks,
+          flash_ok: sweep.flash_solved_tasks,
+        };
+      }
+
+      // Render SVG Pareto Frontier Plot
+      function renderParetoChart() {
+        const svg = document.getElementById("pareto-svg");
+        const W = 660, H = 326;
+        const pad = { l: 58, r: 24, t: 22, b: 44 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        const maxCost = 0.102;
+        const xOf = (c) => pad.l + (Math.min(c, maxCost) / maxCost) * pw;
+        const yOf = (s) => pad.t + (1 - Math.max(0, Math.min(1.06, s)) / 1.06) * ph;
+
+        const sim = computeSimPoint();
+
+        const policyStyle = {
+          naive_flash_only: { color: "#10b981", short: "Naive Flash", dx: 11, dy: 4, anchor: "start" },
+          naive_pro_only: { color: "#f43f5e", short: "Naive Pro (dom)", dx: -8, dy: 18, anchor: "end" },
+          paretoguard_effort: { color: "#f59e0b", short: "Effort-Tier (1-Model)", dx: 14, dy: -13, anchor: "middle" },
+          paretoguard_verified: { color: "#38bdf8", short: "PLE-ParetoGuard (FRONT)", dx: -16, dy: -13, anchor: "middle" },
+        };
+
+        let out = [];
+        // Defs glow
+        out.push(`
+          <defs>
+            <linearGradient id="frontFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.01" />
+            </linearGradient>
+          </defs>
+        `);
+
+        // Grid lines
+        [0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach((s) => {
+          const y = yOf(s);
+          out.push(`<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="#17243b" stroke-width="1" />`);
+          out.push(`<text x="${pad.l - 8}" y="${(y + 4).toFixed(1)}" fill="#8ea3c4" font-size="10.5" font-family="ui-monospace, monospace" text-anchor="end">${s.toFixed(1)}</text>`);
+        });
+
+        [0, 0.02, 0.04, 0.06, 0.08, 0.10].forEach((c) => {
+          const x = xOf(c);
+          out.push(`<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${H - pad.b}" stroke="#17243b" stroke-width="1" />`);
+          out.push(`<text x="${x.toFixed(1)}" y="${H - pad.b + 16}" fill="#8ea3c4" font-size="10.5" font-family="ui-monospace, monospace" text-anchor="middle">$${c.toFixed(2)}</text>`);
+        });
+
+        // Hard Gate G=0 Ceiling Line (0.40)
+        const yG0 = yOf(0.40);
+        out.push(`<line x1="${pad.l}" y1="${yG0.toFixed(1)}" x2="${W - pad.r}" y2="${yG0.toFixed(1)}" stroke="#f43f5e" stroke-opacity="0.45" stroke-dasharray="4 4" stroke-width="1" />`);
+        out.push(`<text x="${W - pad.r - 4}" y="${(yG0 - 5).toFixed(1)}" fill="#fb7185" font-size="10" font-family="ui-monospace, monospace" text-anchor="end">PLE Hard-Gate G=0 Cliff (s ≤ 0.40)</text>`);
+
+        // Stage 2 Minimum Threshold (0.138)
+        const yS2 = yOf(0.138);
+        out.push(`<line x1="${pad.l}" y1="${yS2.toFixed(1)}" x2="${W - pad.r}" y2="${yS2.toFixed(1)}" stroke="#94a3b8" stroke-opacity="0.35" stroke-dasharray="2 4" stroke-width="1" />`);
+        out.push(`<text x="${W - pad.r - 4}" y="${(yS2 - 4).toFixed(1)}" fill="#94a3b8" font-size="9.5" font-family="ui-monospace, monospace" text-anchor="end">Stage 2 Min Qualification (0.138)</text>`);
+
+        // Pareto Frontier Area + Line
+        const frontPts = DATA.pareto_frontier;
+        if (frontPts.length >= 2) {
+          const polyPts = [
+            `${xOf(frontPts[0].mean_cost_usd).toFixed(1)},${yOf(0).toFixed(1)}`,
+            ...frontPts.map((p) => `${xOf(p.mean_cost_usd).toFixed(1)},${yOf(p.mean_ple_score).toFixed(1)}`),
+            `${xOf(maxCost).toFixed(1)},${yOf(frontPts[frontPts.length - 1].mean_ple_score).toFixed(1)}`,
+            `${xOf(maxCost).toFixed(1)},${yOf(0).toFixed(1)}`,
+          ].join(" ");
+          out.push(`<polygon points="${polyPts}" fill="url(#frontFill)" />`);
+
+          const hullPath = [
+            ...frontPts.map((p, idx) => `${idx === 0 ? "M" : "L"}${xOf(p.mean_cost_usd).toFixed(1)},${yOf(p.mean_ple_score).toFixed(1)}`),
+            `L${xOf(maxCost).toFixed(1)},${yOf(frontPts[frontPts.length - 1].mean_ple_score).toFixed(1)}`,
+          ].join(" ");
+          out.push(`<path d="${hullPath}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="6 4" />`);
+        }
+
+        // Dominance arrow from Naive Pro to PLE-ParetoGuard
+        const xPro = xOf(pro.mean_cost_usd), yPro = yOf(pro.mean_ple_score);
+        const xPg = xOf(pg.mean_cost_usd), yPg = yOf(pg.mean_ple_score);
+        out.push(`<line x1="${xPro.toFixed(1)}" y1="${yPro.toFixed(1)}" x2="${(xPg + 8).toFixed(1)}" y2="${(yPg + 6).toFixed(1)}" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.4" stroke-dasharray="3 3" />`);
+        out.push(`<text x="${((xPro + xPg) / 2 + 2).toFixed(1)}" y="${((yPro + yPg) / 2 + 19).toFixed(1)}" fill="#7dd3fc" font-size="10" font-family="ui-monospace, monospace" text-anchor="middle">-41.3% cost, +0.116 score</text>`);
+
+        // Plot 4 Policy Points
+        DATA.policies.forEach((p) => {
+          const st = policyStyle[p.policy_id] || { color: "#cbd5e1", short: p.label, dx: 8, dy: 4, anchor: "start" };
+          const cx = xOf(p.mean_cost_usd);
+          const cy = yOf(p.mean_ple_score);
+          const isSel = p.policy_id === selectedPolicyId;
+          const r = p.on_pareto_frontier ? 7 : 6;
+          if (isSel) {
+            out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 5}" fill="${st.color}" fill-opacity="0.22" />`);
+          }
+          out.push(`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${st.color}" stroke="#070b12" stroke-width="2" />`);
+          out.push(
+            `<text x="${(cx + st.dx).toFixed(1)}" y="${(cy + st.dy).toFixed(1)}" fill="${st.color}" font-size="11" font-weight="700" font-family="ui-monospace, monospace" text-anchor="${st.anchor}">${st.short}</text>`
+          );
+        });
+
+        // Plot Live Simulator Marker (only offset visibly if moved away from default)
+        const sx = xOf(sim.mean_cost_usd);
+        const sy = yOf(sim.mean_ple_score);
+        out.push(`<rect x="${(sx - 5.5).toFixed(1)}" y="${(sy - 5.5).toFixed(1)}" width="11" height="11" rx="2" transform="rotate(45 ${sx.toFixed(1)} ${sy.toFixed(1)})" fill="#a78bfa" stroke="#070b12" stroke-width="1.8" />`);
+        if (Math.abs(sx - xPg) > 10 || Math.abs(sy - yPg) > 10) {
+          out.push(`<text x="${sx.toFixed(1)}" y="${(sy + 20).toFixed(1)}" fill="#c4b5fd" font-size="10.5" font-weight="700" font-family="ui-monospace, monospace" text-anchor="middle">Sim (τ=${sim.tau.toFixed(2)})</text>`);
+        }
+
+        // Axes & Axis Titles
+        out.push(`<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${H - pad.b}" stroke="#334a70" stroke-width="1.4" />`);
+        out.push(`<line x1="${pad.l}" y1="${H - pad.b}" x2="${W - pad.r}" y2="${H - pad.b}" stroke="#334a70" stroke-width="1.4" />`);
+        out.push(`<text x="${(pad.l + W - pad.r) / 2}" y="${H - 9}" fill="#94a3b8" font-size="11" font-family="ui-monospace, monospace" text-anchor="middle">Mean Inference Cost per Task (USD)</text>`);
+        out.push(`<text x="15" y="${(pad.t + H - pad.b) / 2}" fill="#94a3b8" font-size="11" font-family="ui-monospace, monospace" text-anchor="middle" transform="rotate(-90 15 ${(pad.t + H - pad.b) / 2})">Mean PLE Score (s)</text>`);
+
+        svg.innerHTML = out.join("");
+
+        // Update simulator readouts
+        document.getElementById("tau-readout").textContent = `τ = ${sim.tau.toFixed(2)}`;
+        document.getElementById("budget-readout").textContent = `$${activeBudget.toFixed(2)} / task`;
+        document.getElementById("sim-score").textContent = sim.mean_ple_score.toFixed(4);
+        document.getElementById("sim-cost").textContent = `$${sim.mean_cost_usd.toFixed(4)}`;
+        const saveSign = sim.save_pct >= 0 ? "-" : "+";
+        const saveEl = document.getElementById("sim-save");
+        saveEl.textContent = `${saveSign}${Math.abs(sim.save_pct).toFixed(1)}%`;
+        saveEl.style.color = sim.save_pct >= 0 ? "var(--emerald)" : "var(--rose)";
+      }
+
+      // Render Policy Comparison Table
+      const SHORT_LABELS = {
+        naive_flash_only: "Naive Cheap Tier (Flash)",
+        naive_pro_only: "Naive Frontier (Pro Only)",
+        paretoguard_effort: "PLE-ParetoGuard (1-Model Effort)",
+        paretoguard_verified: "PLE-ParetoGuard (Verified Router)",
+      };
+      function renderPolicyTable() {
+        const tbody = document.getElementById("policy-tbody");
+        tbody.innerHTML = DATA.policies
+          .map((p) => {
+            const shortName = SHORT_LABELS[p.policy_id] || p.label;
+            const status = p.on_pareto_frontier
+              ? `<span class="pill pill-front">FRONT</span>`
+              : `<span class="pill pill-dom">DOM</span>`;
+            const selClass = p.policy_id === selectedPolicyId ? "selected-row" : "";
+            return `
+              <tr class="${selClass}" data-pid="${p.policy_id}">
+                <td class="name-col">${shortName}</td>
+                <td>${p.mean_ple_score.toFixed(4)}</td>
+                <td>${p.pass_count}/${p.tasks_evaluated}</td>
+                <td>$${p.mean_cost_usd.toFixed(4)}</td>
+                <td>${status}</td>
+              </tr>
+            `;
+          })
+          .join("");
+        tbody.querySelectorAll("tr").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            selectedPolicyId = tr.getAttribute("data-pid");
+            renderPolicyTable();
+            renderParetoChart();
+          });
+        });
+      }
+
+      // Wire Sliders
+      document.getElementById("tau-slider").addEventListener("input", (e) => {
+        activeTauIdx = parseInt(e.target.value, 10);
+        renderParetoChart();
+      });
+      document.getElementById("budget-slider").addEventListener("input", (e) => {
+        activeBudget = parseFloat(e.target.value);
+        renderParetoChart();
+      });
+
+      // Section 2: Interactive Trace Inspector
+      let activeDisc = "all";
+      let activeTaskId = "STR-03"; // Showcase dramatic mixed US/SI catch -> escalate -> PASS
+      const metaById = {};
+      DATA.tasks_metadata.forEach((m) => { metaById[m.task_id] = m; });
+      const runs = DATA.task_runs["paretoguard_verified"];
+
+      function renderTaskList() {
+        const filtered = activeDisc === "all" ? runs : runs.filter((r) => r.discipline === activeDisc);
+        if (!filtered.some((r) => r.task_id === activeTaskId) && filtered.length) {
+          activeTaskId = filtered[0].task_id;
+        }
+        const listEl = document.getElementById("task-list");
+        listEl.innerHTML = filtered
+          .map((r) => {
+            const meta = metaById[r.task_id];
+            const pill = r.escalated
+              ? `<span class="pill pill-esc">FLASH→PRO</span>`
+              : `<span class="pill pill-flash">FLASH 1-SHOT</span>`;
+            const cls = r.task_id === activeTaskId ? "task-item active" : "task-item";
+            return `
+              <div class="${cls}" data-tid="${r.task_id}">
+                <div class="task-item-top">
+                  <span class="task-id">${r.task_id} • ${r.discipline.toUpperCase()}</span>
+                  ${pill}
+                </div>
+                <div class="task-title">${meta.title}</div>
+                <div class="task-foot">
+                  <span>C=${r.complexity_score.toFixed(3)} • R=${r.rounds_executed}</span>
+                  <span>s=${r.ple_score.toFixed(2)} • $${r.total_cost_usd.toFixed(4)}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        listEl.querySelectorAll(".task-item").forEach((el) => {
+          el.addEventListener("click", () => {
+            activeTaskId = el.getAttribute("data-tid");
+            renderTaskList();
+            renderTraceDetail();
+          });
+        });
+      }
+
+      function renderTraceDetail() {
+        const r = runs.find((x) => x.task_id === activeTaskId) || runs[0];
+        const meta = metaById[r.task_id];
+        const sigEntries = Object.entries(r.complexity_signals);
+
+        const sigHtml = sigEntries
+          .map(([k, v]) => `
+            <div class="sig-box">
+              <div class="sig-head">
+                <span>${k.replace(/_/g, " ")}</span>
+                <span>${(v * 100).toFixed(0)}%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${(v * 100).toFixed(1)}%"></div></div>
+            </div>
+          `)
+          .join("");
+
+        const eventsHtml = r.trace_events
+          .map((ev) => {
+            if (ev.phase === "tier_escalation") {
+              return `
+                <div class="step-card esc">
+                  <div class="step-head">
+                    <span>⚡ DYNAMIC TIER ESCALATION → ${ev.new_tier.toUpperCase()} (${ev.model_api})</span>
+                    <span>Round ${ev.round}</span>
+                  </div>
+                  <div style="color:#fde68a; font-family:var(--mono); font-size:11.5px;">${ev.reason}</div>
+                </div>
+              `;
+            }
+            const passed = ev.verifier_passed;
+            const cls = passed ? "step-card pass" : "step-card fail";
+            const statusTxt = passed ? "PASS (G=1)" : "VERIFIER REJECT (G=0)";
+            const failHtml = (ev.hard_failures || []).length
+              ? `<div class="diag-box">${ev.hard_failures.map((f) => `• [${f.category.toUpperCase()}] ${f.field}: ${f.message}`).join("<br/>")}</div>`
+              : "";
+            return `
+              <div class="${cls}">
+                <div class="step-head">
+                  <span>Round ${ev.round} • ${ev.tier.toUpperCase()} (${ev.model_api})</span>
+                  <span>${statusTxt} • s=${ev.ple_score.toFixed(4)} • $${ev.call_cost_usd.toFixed(5)}</span>
+                </div>
+                <div style="color:var(--muted); font-family:var(--mono); font-size:11px;">
+                  Tokens: in=${ev.input_tokens.toLocaleString()} (cached=${ev.cache_read_tokens.toLocaleString()}) • out=${ev.output_tokens.toLocaleString()} • mode=${ev.error_mode_tag}
+                </div>
+                ${failHtml}
+              </div>
+            `;
+          })
+          .join("");
+
+        const delivRows = Object.entries(r.deliverables)
+          .map(([k, v]) => `<tr><td>${k}</td><td>${v.value}</td><td>${v.unit}</td><td><span class="pill pill-front">VERIFIED</span></td></tr>`)
+          .join("");
+
+        document.getElementById("trace-detail").innerHTML = `
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">${r.task_id}: ${meta.title}</div>
+              <div class="panel-meta">Checker: ${meta.physics_checker} • Hard Gates: ${meta.hard_constraints.length} • Total Cost: $${r.total_cost_usd.toFixed(5)}</div>
+            </div>
+            <span class="pill pill-front">PLE s = ${r.ple_score.toFixed(4)}</span>
+          </div>
+          <div style="font-size:11.5px; color:var(--muted); font-family:var(--mono);">6-Signal Complexity Breakdown (Aggregate C = ${r.complexity_score.toFixed(3)}, Threshold τ = 0.58)</div>
+          <div class="sig-grid">${sigHtml}</div>
+          <div style="font-size:11.5px; color:var(--muted); font-family:var(--mono); margin-bottom:4px;">Execution &amp; Deterministic Physics Verification Timeline</div>
+          <div class="timeline">${eventsHtml}</div>
+          <div style="font-size:11.5px; color:var(--muted); font-family:var(--mono); margin:10px 0 4px;">Final Emitted SI Deliverables</div>
+          <table>
+            <thead><tr><th>Field</th><th>Value</th><th>Unit</th><th>Audit</th></tr></thead>
+            <tbody>${delivRows}</tbody>
+          </table>
+        `;
+      }
+
+      document.getElementById("disc-filters").querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#disc-filters .filter-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeDisc = btn.getAttribute("data-disc");
+          renderTaskList();
+          renderTraceDetail();
+        });
+      });
+
+      // Section 3: Live Deterministic Dimensional & Unit Verifier Sandbox
+      const UNITS = {
+        "MPa":  { dim: [1, -1, -2, 0, 0], scale: 1e6, offset: 0 },
+        "kPa":  { dim: [1, -1, -2, 0, 0], scale: 1e3, offset: 0 },
+        "Pa":   { dim: [1, -1, -2, 0, 0], scale: 1,   offset: 0 },
+        "ksi":  { dim: [1, -1, -2, 0, 0], scale: 6894757.293168, offset: 0 },
+        "psi":  { dim: [1, -1, -2, 0, 0], scale: 6894.757293, offset: 0 },
+        "kN":   { dim: [1, 1, -2, 0, 0],  scale: 1e3, offset: 0 },
+        "N":    { dim: [1, 1, -2, 0, 0],  scale: 1,   offset: 0 },
+        "kip":  { dim: [1, 1, -2, 0, 0],  scale: 4448.221615, offset: 0 },
+        "kN·m": { dim: [1, 2, -2, 0, 0],  scale: 1e3, offset: 0 },
+        "N·m":  { dim: [1, 2, -2, 0, 0],  scale: 1,   offset: 0 },
+        "kip·ft": { dim: [1, 2, -2, 0, 0], scale: 1355.817948, offset: 0 },
+        "kW":   { dim: [1, 2, -3, 0, 0],  scale: 1e3, offset: 0 },
+        "W":    { dim: [1, 2, -3, 0, 0],  scale: 1,   offset: 0 },
+        "hp":   { dim: [1, 2, -3, 0, 0],  scale: 745.699872, offset: 0 },
+        "A":    { dim: [0, 0, 0, 1, 0],   scale: 1,   offset: 0 },
+        "kA":   { dim: [0, 0, 0, 1, 0],   scale: 1e3, offset: 0 },
+        "Ω":    { dim: [1, 2, -3, -2, 0], scale: 1,   offset: 0 },
+        "W/m·K":{ dim: [1, 1, -3, 0, -1], scale: 1,   offset: 0 },
+        "deg":  { dim: [0, 0, 0, 0, 0],   scale: Math.PI / 180, offset: 0 },
+        "rad":  { dim: [0, 0, 0, 0, 0],   scale: 1,   offset: 0 },
+        "°C":   { dim: [0, 0, 0, 0, 1],   scale: 1,   offset: 273.15 },
+        "K":    { dim: [0, 0, 0, 0, 1],   scale: 1,   offset: 0 },
+      };
+
+      const PRESETS = [
+        { label: "Unit Prefix Slip (1000x kW)", sv: 13070, su: "kW", ev: 13.07, eu: "kW" },
+        { label: "Valid US→SI Stress (36 ksi = 248.2 MPa)", sv: 36, su: "ksi", ev: 248.21, eu: "MPa" },
+        { label: "3-Phase Missing √3 Slip", sv: 453.43, su: "A", ev: 261.79, eu: "A" },
+        { label: "Dimension Mismatch (kN·m vs MPa)", sv: 200, su: "kN·m", ev: 108.1, eu: "MPa" },
+        { label: "Carnot °C vs K Offset", sv: 520, su: "K", ev: 520, eu: "°C" },
+      ];
+
+      function fmtDim(d) {
+        const syms = ["M", "L", "T", "I", "Θ"];
+        const parts = [];
+        d.forEach((e, i) => {
+          if (e === 1) parts.push(syms[i]);
+          else if (e !== 0) parts.push(`${syms[i]}^${e}`);
+        });
+        return parts.length ? parts.join("·") : "1 (dimensionless)";
+      }
+
+      const subUnitSel = document.getElementById("sb-sub-unit");
+      const expUnitSel = document.getElementById("sb-exp-unit");
+      Object.keys(UNITS).forEach((u) => {
+        subUnitSel.add(new Option(u, u));
+        expUnitSel.add(new Option(u, u));
+      });
+      subUnitSel.value = "kW";
+      expUnitSel.value = "kW";
+
+      function runSandbox() {
+        const sv = parseFloat(document.getElementById("sb-sub-val").value);
+        const su = subUnitSel.value;
+        const ev = parseFloat(document.getElementById("sb-exp-val").value);
+        const eu = expUnitSel.value;
+        const uS = UNITS[su], uE = UNITS[eu];
+        const dimMatch = uS.dim.every((v, i) => v === uE.dim[i]);
+
+        const outEl = document.getElementById("sandbox-output");
+        if (!Number.isFinite(sv) || !Number.isFinite(ev)) {
+          outEl.innerHTML = `<div class="verdict-banner verdict-fail"><span>HARD_FAIL (G=0)</span><span>Non-finite input</span></div>`;
+          return;
+        }
+
+        if (!dimMatch) {
+          outEl.innerHTML = `
+            <div class="verdict-banner verdict-fail">
+              <span>HARD_FAIL • DIMENSIONAL MISMATCH</span>
+              <span>G = 0 (Cap 0.40)</span>
+            </div>
+            <div class="kv-row"><span class="kv-k">Submitted SI Dim</span><span class="kv-v">${su} → [${fmtDim(uS.dim)}]</span></div>
+            <div class="kv-row"><span class="kv-k">Expected SI Dim</span><span class="kv-v">${eu} → [${fmtDim(uE.dim)}]</span></div>
+            <div class="kv-row"><span class="kv-k">Verifier Diagnostic</span><span class="kv-v" style="color:#fda4af;">Cannot convert ${su} into ${eu}; check governing equation exponents.</span></div>
+          `;
+          return;
+        }
+
+        const sSI = sv * uS.scale + uS.offset;
+        const eSI = ev * uE.scale + uE.offset;
+        const sInExp = (sSI - uE.offset) / uE.scale;
+        const relErr = Math.abs(sSI - eSI) / Math.max(Math.abs(eSI), 1e-12);
+        const passed = relErr <= 0.015;
+
+        let hint = "Aligned within 1.5% engineering tolerance.";
+        if (!passed) {
+          const ratio = sSI / Math.max(Math.abs(eSI), 1e-12);
+          if (Math.abs(ratio - 1000) / 1000 < 0.03) hint = "Detected 1000x prefix slip (L/s vs m³/s or kN vs N).";
+          else if (Math.abs(ratio - 1e-3) / 1e-3 < 0.03) hint = "Detected 10⁻³x prefix slip (mm vs m or Pa vs kPa).";
+          else if (Math.abs(ratio - Math.sqrt(3)) / Math.sqrt(3) < 0.03) hint = "Detected √3 factor slip (3-phase line vs phase power/current).";
+          else if (Math.abs(Math.abs(sSI - eSI) - 273.15) < 1.5) hint = "Detected 273.15 K offset (Celsius vs absolute Kelvin).";
+          else hint = `Residual ${(relErr * 100).toFixed(2)}% > 1.5% tol -> escalate to frontier solver with equation audit.`;
+        }
+
+        outEl.innerHTML = `
+          <div class="verdict-banner ${passed ? "verdict-pass" : "verdict-fail"}">
+            <span>${passed ? "PASS • DIMENSIONAL & NUMERIC VERIFIED" : "HARD_FAIL • PHYSICS / UNIT RESIDUAL"}</span>
+            <span>${passed ? "G = 1 (Eligible 1.00)" : "G = 0 (Cap 0.40)"}</span>
+          </div>
+          <div class="kv-row"><span class="kv-k">SI Base Dimension</span><span class="kv-v">[${fmtDim(uE.dim)}]</span></div>
+          <div class="kv-row"><span class="kv-k">Submitted in ${eu}</span><span class="kv-v">${sInExp.toFixed(4)} ${eu} (SI: ${sSI.toExponential(3)})</span></div>
+          <div class="kv-row"><span class="kv-k">Relative Residual</span><span class="kv-v">${(relErr * 100).toFixed(3)}%</span></div>
+          <div class="kv-row"><span class="kv-k">Diagnostic Hint</span><span class="kv-v" style="color:${passed ? "#6ee7b7" : "#fde68a"};">${hint}</span></div>
+        `;
+      }
+
+      const presetBox = document.getElementById("sandbox-presets");
+      PRESETS.forEach((pr, idx) => {
+        const b = document.createElement("button");
+        b.className = "filter-btn" + (idx === 0 ? " active" : "");
+        b.textContent = pr.label;
+        b.addEventListener("click", () => {
+          presetBox.querySelectorAll(".filter-btn").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          document.getElementById("sb-sub-val").value = pr.sv;
+          subUnitSel.value = pr.su;
+          document.getElementById("sb-exp-val").value = pr.ev;
+          expUnitSel.value = pr.eu;
+          runSandbox();
+        });
+        presetBox.appendChild(b);
+      });
+
+      ["sb-sub-val", "sb-sub-unit", "sb-exp-val", "sb-exp-unit"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", runSandbox);
+        document.getElementById(id).addEventListener("change", runSandbox);
+      });
+
+      // Initial render
+      renderPolicyTable();
+      renderParetoChart();
+      renderTaskList();
+      renderTraceDetail();
+      runSandbox();
+    })();
+  </script>
+</body>
+</html>

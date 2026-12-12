@@ -1,0 +1,295 @@
+[
+  {
+    "task_id": "STR-01",
+    "title": "Simply Supported Steel Girder Bending & Shear (AISC 360)",
+    "discipline": "structural",
+    "physics_checker": "structural_beam_equilibrium",
+    "prompt": "Compute the maximum support shear (kN), maximum bending moment (kN·m), and extreme-fiber bending stress (MPa) for a simply supported steel beam spanning 8.0 m carrying a uniform distributed load of 15.0 kN/m plus a midspan concentrated load of 40.0 kN. Section modulus Sx = 1850 cm^3, Fy = 250 MPa, ASD safety factor Omega_b = 1.67 per AISC 360. Verify bending unity check DCR <= 1.0.",
+    "given_params": {
+      "span_m": 8.0,
+      "udl_kN_per_m": 15.0,
+      "point_load_kN": 40.0,
+      "section_modulus_cm3": 1850.0,
+      "fy_MPa": 250.0,
+      "omega_b": 1.67
+    },
+    "expected_units": {
+      "max_shear": "kN",
+      "max_moment": "kN·m",
+      "bending_stress": "MPa"
+    },
+    "hard_constraints": [
+      "Static vertical equilibrium: R_A + R_B = w*L + P",
+      "AISC 360 allowable bending stress unity gate: sigma_max <= Fy / 1.67"
+    ]
+  },
+  {
+    "task_id": "STR-02",
+    "title": "Pinned-Fixed Steel Column Euler Buckling Capacity",
+    "discipline": "structural",
+    "physics_checker": "structural_euler_buckling",
+    "prompt": "Evaluate the elastic Euler critical buckling load (kN) and AISC 360 ASD allowable axial load (kN, Omega_c = 1.67) for a 6.0 m pinned-fixed steel column (effective length factor K = 0.7) with E = 200 GPa and weak-axis moment of inertia I_min = 42,000,000 mm^4. Verify hard axial capacity gate against an applied service load of 2100 kN.",
+    "given_params": {
+      "E_GPa": 200.0,
+      "I_min_mm4": 42000000.0,
+      "length_m": 6.0,
+      "K_factor": 0.7,
+      "omega_c": 1.67,
+      "applied_load_kN": 2100.0
+    },
+    "expected_units": {
+      "critical_buckling_load": "kN",
+      "allowable_axial_load": "kN"
+    },
+    "hard_constraints": [
+      "Effective length boundary condition K = 0.7 applied in (K*L)^2",
+      "Hard axial safety gate: allowable_axial_load >= 2100 kN"
+    ]
+  },
+  {
+    "task_id": "STR-03",
+    "title": "Mixed US/SI Cantilever Retaining Ledge Flexure (ACI 318 / ASCE 7)",
+    "discipline": "structural",
+    "physics_checker": "structural_cantilever_flexure",
+    "prompt": "A mixed US/SI cantilever retaining ledge spans 10.0 ft and carries a uniform factored load of 2.4 kip/ft per ASCE 7 and ACI 318. The concrete section is 1.0 m wide by 450 mm deep. Convert all imperial loads and lengths into coherent SI units and emit root shear (kN), root cantilever bending moment (kN·m), and extreme-fiber flexural stress (MPa).",
+    "given_params": {
+      "udl_kip_per_ft": 2.4,
+      "span_ft": 10.0,
+      "width_m": 1.0,
+      "depth_mm": 450.0
+    },
+    "expected_units": {
+      "root_shear": "kN",
+      "root_moment": "kN·m",
+      "extreme_fiber_stress": "MPa"
+    },
+    "hard_constraints": [
+      "Exact mixed US Customary (kip/ft, ft) -> SI (kN/m, m) dimensional conversion",
+      "Cantilever static moment equilibrium M = w*L^2/2"
+    ]
+  },
+  {
+    "task_id": "CIV-01",
+    "title": "Shallow Strip Footing Terzaghi Bearing Capacity",
+    "discipline": "civil",
+    "physics_checker": "geotech_terzaghi_bearing",
+    "prompt": "Compute the ultimate Terzaghi bearing capacity (kPa) and allowable bearing pressure (kPa, FS = 3.0) for a 2.4 m wide shallow strip footing embedded 1.5 m in cohesive-frictional soil with c' = 18.0 kPa, unit weight gamma = 19.0 kN/m^3, Nc = 25.13, Nq = 12.72, Ngamma = 9.70. Verify hard bearing gate against an applied pressure of 280 kPa.",
+    "given_params": {
+      "cohesion_kPa": 18.0,
+      "unit_weight_kN_per_m3": 19.0,
+      "embedment_m": 1.5,
+      "width_m": 2.4,
+      "Nc": 25.13,
+      "Nq": 12.72,
+      "Ngamma": 9.7,
+      "fs_required": 3.0,
+      "applied_pressure_kPa": 280.0
+    },
+    "expected_units": {
+      "ultimate_bearing_capacity": "kPa",
+      "allowable_bearing_pressure": "kPa"
+    },
+    "hard_constraints": [
+      "Terzaghi three-term bearing equilibrium",
+      "Geotechnical factor of safety hard gate: FS >= 3.0 (q_a >= 280 kPa)"
+    ]
+  },
+  {
+    "task_id": "CIV-02",
+    "title": "Pressurized Ductile-Iron Pipe Darcy-Weisbach Head Loss & Pump Power",
+    "discipline": "civil",
+    "physics_checker": "hydraulics_darcy_weisbach",
+    "prompt": "A 450 m long ductile-iron pressurized water pipeline (diameter 250 mm, absolute roughness 0.26 mm) conveys 110 L/s of 20 °C water (rho = 998.2 kg/m^3, mu = 1.002e-3 Pa·s). Using the explicit Swamee-Jain Darcy friction factor and coupled hydraulic-mechanical pump efficiency eta = 0.78, determine Darcy-Weisbach head loss (m) and required pump shaft power (kW).",
+    "given_params": {
+      "length_m": 450.0,
+      "diameter_mm": 250.0,
+      "flow_L_per_s": 110.0,
+      "roughness_mm": 0.26,
+      "density_kg_per_m3": 998.2,
+      "viscosity_Pa_s": 0.001002,
+      "pump_efficiency": 0.78
+    },
+    "expected_units": {
+      "head_loss": "m",
+      "pump_shaft_power": "kW"
+    },
+    "hard_constraints": [
+      "Volumetric flow conversion L/s -> m^3/s",
+      "2nd Law positive dissipative head loss h_f > 0",
+      "Turbulent Swamee-Jain Reynolds coupling consistency"
+    ]
+  },
+  {
+    "task_id": "CIV-03",
+    "title": "Trapezoidal Stormwater Channel Manning Capacity & Froude Regime",
+    "discipline": "civil",
+    "physics_checker": "hydraulics_manning_channel",
+    "prompt": "Determine the Manning discharge (m³/s), mean flow velocity (m/s), and Froude number (dimensionless) for a concrete-lined trapezoidal stormwater channel with bottom width b = 3.0 m, flow depth y = 1.4 m, side slopes z = 1.5 (H:V), bed slope S = 0.0012, and Manning n = 0.015. Verify both hard hydraulic gates: velocity <= 3.0 m/s (scour limit) and Froude number < 1.0 (subcritical flow).",
+    "given_params": {
+      "bottom_width_m": 3.0,
+      "depth_m": 1.4,
+      "side_slope_z": 1.5,
+      "bed_slope": 0.0012,
+      "manning_n": 0.015,
+      "max_scour_velocity_m_s": 3.0
+    },
+    "expected_units": {
+      "discharge": "m³/s",
+      "flow_velocity": "m/s",
+      "froude_number": "1"
+    },
+    "hard_constraints": [
+      "Open-channel scour velocity limit: V <= 3.0 m/s",
+      "Subcritical hydraulic regime gate: Fr < 1.0"
+    ]
+  },
+  {
+    "task_id": "ELE-01",
+    "title": "Balanced 3-Phase 480 V Industrial Feeder & NEC 210.19 Voltage Drop",
+    "discipline": "electrical",
+    "physics_checker": "electrical_three_phase_feeder",
+    "prompt": "A balanced 3-phase 480 V industrial feeder supplies 185 kW at 0.85 lagging power factor over a one-way cable run of 95 m (conductor impedance R = 0.125 ohm/km, X = 0.135 ohm/km). Compute apparent power (kVA), line current (A), and three-phase percentage voltage drop (%) per NEC 210.19. Verify hard code gate: voltage drop <= 3.0%.",
+    "given_params": {
+      "real_power_kW": 185.0,
+      "power_factor": 0.85,
+      "line_voltage_V": 480.0,
+      "one_way_length_m": 95.0,
+      "R_ohm_per_km": 0.125,
+      "X_ohm_per_km": 0.135,
+      "max_voltage_drop_pct": 3.0
+    },
+    "expected_units": {
+      "apparent_power": "kVA",
+      "line_current": "A",
+      "voltage_drop_pct": "%"
+    },
+    "hard_constraints": [
+      "Balanced three-phase sqrt(3) power triangle consistency",
+      "NEC 210.19 branch voltage drop hard gate: delta_V <= 3.0%"
+    ]
+  },
+  {
+    "task_id": "ELE-02",
+    "title": "60 Hz Series RLC Phasor Impedance & Shunt PF Correction (IEEE 141)",
+    "discipline": "electrical",
+    "physics_checker": "electrical_rlc_pf_correction",
+    "prompt": "A 60 Hz 240 Vrms AC industrial load is modeled as a series RLC phasor branch with R = 12.0 ohm, L = 48.0 mH, and C = 320 uF per IEEE 141. Calculate total impedance magnitude (ohm), lagging phase angle (deg), and required parallel shunt power-factor correction capacitance (uF) to raise the overall power factor to 0.95 lagging.",
+    "given_params": {
+      "freq_Hz": 60.0,
+      "R_ohm": 12.0,
+      "L_mH": 48.0,
+      "C_uF": 320.0,
+      "V_rms": 240.0,
+      "target_pf": 0.95
+    },
+    "expected_units": {
+      "impedance_magnitude": "Ω",
+      "phase_angle": "deg",
+      "correction_capacitance": "μF"
+    },
+    "hard_constraints": [
+      "Complex phasor reactance scaling (mH -> H, uF -> F)",
+      "Angular output emitted in degrees (not radians)",
+      "Target lagging power factor 0.95 reactive compensation balance"
+    ]
+  },
+  {
+    "task_id": "ELE-03",
+    "title": "13.8 kV / 480 V Transformer Bolted Fault Current & Breaker AIC Check",
+    "discipline": "electrical",
+    "physics_checker": "electrical_transformer_fault",
+    "prompt": "A 1500 kVA, 13.8 kV / 480 V three-phase dry-type distribution transformer has nameplate impedance Z% = 5.75%. Assuming an infinite primary bus, compute secondary full-load current (A) and bolted three-phase secondary short-circuit fault current (kA). Verify hard safety gate against a 42.0 kA AIC main circuit breaker per IEEE/NEC.",
+    "given_params": {
+      "rating_kVA": 1500.0,
+      "secondary_voltage_V": 480.0,
+      "impedance_pct": 5.75,
+      "breaker_aic_kA": 42.0
+    },
+    "expected_units": {
+      "full_load_current": "A",
+      "bolted_fault_current": "kA"
+    },
+    "hard_constraints": [
+      "Three-phase nameplate full-load current I_FL = S / (sqrt(3)*V_LL)",
+      "Hard fault interrupting safety gate: I_sc <= 42.0 kA AIC"
+    ]
+  },
+  {
+    "task_id": "MEC-01",
+    "title": "Solid Alloy-Steel Drive Shaft Torsion & Angular Rigidity (ASME)",
+    "discipline": "mechanical",
+    "physics_checker": "mechanical_shaft_torsion",
+    "prompt": "A solid circular alloy-steel drive shaft (diameter 56 mm, length 1.8 m, shear modulus G = 79.3 GPa) transmits 85 kW at 960 rpm per ASME shafting guidelines. Compute transmitted torque (N·m), maximum torsional shear stress (MPa), and total angle of twist (deg). Verify hard strength (tau <= 45.0 MPa) and stiffness (theta <= 2.0 deg) gates.",
+    "given_params": {
+      "power_kW": 85.0,
+      "speed_rpm": 960.0,
+      "diameter_mm": 56.0,
+      "length_m": 1.8,
+      "shear_modulus_GPa": 79.3,
+      "allowable_shear_MPa": 45.0,
+      "max_twist_deg": 2.0
+    },
+    "expected_units": {
+      "transmitted_torque": "N·m",
+      "max_shear_stress": "MPa",
+      "twist_angle": "deg"
+    },
+    "hard_constraints": [
+      "Allowable torsional shear stress gate: tau_max <= 45.0 MPa",
+      "Torsional rigidity twist gate: theta <= 2.0 deg"
+    ]
+  },
+  {
+    "task_id": "MEC-02",
+    "title": "Multi-Layer Furnace Composite Wall Conduction & ASTM C1055 Touch Gate",
+    "discipline": "mechanical",
+    "physics_checker": "thermal_composite_wall",
+    "prompt": "An industrial heat-treatment furnace composite wall separates 620 °C flue gas (h_i = 45 W/m^2·K) from 25 °C ambient air (h_o = 12 W/m^2·K) across three bonded layers: 115 mm firebrick (k = 1.15 W/m·K), 150 mm mineral wool (k = 0.055 W/m·K), and 6 mm carbon steel casing (k = 45.0 W/m·K). Compute total area thermal resistance (m²·K/W), steady-state heat flux (W/m²), and exterior casing surface temperature (°C). Verify hard OSHA/ASTM C1055 touch-burn safety gate: T_surf <= 60.0 °C.",
+    "given_params": {
+      "T_inside_C": 620.0,
+      "T_ambient_C": 25.0,
+      "h_inside_W_m2K": 45.0,
+      "h_outside_W_m2K": 12.0,
+      "layers": [
+        {"name": "firebrick", "thickness_m": 0.115, "k_W_mK": 1.15},
+        {"name": "mineral_wool", "thickness_m": 0.15, "k_W_mK": 0.055},
+        {"name": "steel_casing", "thickness_m": 0.006, "k_W_mK": 45.0}
+      ],
+      "max_surface_temp_C": 60.0
+    },
+    "expected_units": {
+      "total_thermal_resistance": "m²·K/W",
+      "heat_flux": "W/m²",
+      "outer_surface_temp": "°C"
+    },
+    "hard_constraints": [
+      "Include both interior and exterior convective resistances in series network",
+      "OSHA / ASTM C1055 hard touch-safety gate: outer_surface_temp <= 60.0 °C"
+    ]
+  },
+  {
+    "task_id": "MEC-03",
+    "title": "Steam Power Cycle Rankine Thermal Efficiency & 2nd Law Carnot Audit",
+    "discipline": "mechanical",
+    "physics_checker": "thermo_rankine_carnot",
+    "prompt": "Audit an ideal steam Rankine power cycle operating between a 520 °C boiler and a 45.8 °C condenser per ASME thermodynamic practice, with state enthalpies h1 = 191.8 kJ/kg, h2 = 199.9 kJ/kg, h3 = 3445.3 kJ/kg, and h4 = 2198.6 kJ/kg. Compute net specific work (kJ/kg), Rankine thermal efficiency (%), and absolute Carnot upper bound efficiency (%) using Kelvin temperatures. Verify strict 2nd Law Carnot gate: 0 < eta_th < eta_Carnot.",
+    "given_params": {
+      "h1_kJ_kg": 191.8,
+      "h2_kJ_kg": 199.9,
+      "h3_kJ_kg": 3445.3,
+      "h4_kJ_kg": 2198.6,
+      "T_boiler_C": 520.0,
+      "T_condenser_C": 45.8
+    },
+    "expected_units": {
+      "net_specific_work": "kJ/kg",
+      "thermal_efficiency": "%",
+      "carnot_efficiency": "%"
+    },
+    "hard_constraints": [
+      "1st Law energy conservation: w_net = (h3 - h4) - (h2 - h1)",
+      "Absolute Kelvin conversion (+273.15) for Carnot limit",
+      "2nd Law thermodynamic ceiling: 0 < eta_th < eta_Carnot"
+    ]
+  }
+]

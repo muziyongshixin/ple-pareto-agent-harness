@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ple-paretoguard"
+version = "1.0.0"
+description = "Cost-aware multi-tier autonomous engineering verification harness for Physical-Engineering's Last Exam (PLE)"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+serve = ["openai>=1.70.0", "websockets>=14.0"]
+symbolic = ["sympy>=1.12", "scipy>=1.11"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
